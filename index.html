@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La tabla de Cayley como mapa de probabilidades</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Space+Mono:wght@400;700&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<style>
+  :root{
+    --navy: #16223B;
+    --navy-2: #1E2E4F;
+    --navy-3: #263a63;
+    --chalk: #F4F1E6;
+    --chalk-dim: rgba(244,241,230,0.62);
+    --chalk-faint: rgba(244,241,230,0.32);
+    --yellow: #E7C465;
+    --teal: #5FA8A3;
+    --coral: #CE6A6B;
+    --grid-line: rgba(244,241,230,0.09);
+    --radius: 3px;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0/42px 42px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0/42px 42px,
+      var(--navy);
+    color:var(--chalk);
+    font-family:'Work Sans', sans-serif;
+    font-weight:300;
+    line-height:1.6;
+  }
+
+  ::selection{ background:var(--yellow); color:var(--navy); }
+
+  h1,h2,h3{ font-family:'Newsreader', serif; font-weight:500; margin:0; color:var(--chalk); }
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:0.72rem;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--teal);
+    display:flex;
+    align-items:center;
+    gap:0.6em;
+  }
+  .eyebrow::before{ content:''; width:22px; height:1px; background:var(--teal); display:inline-block; }
+
+  a{ color:var(--yellow); }
+
+  .wrap{ max-width:920px; margin:0 auto; padding:0 28px; }
+
+  section{ padding:88px 0; border-bottom:1px solid var(--grid-line); }
+  section:last-of-type{ border-bottom:none; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:92vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:60px 0 80px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero .wrap{ position:relative; z-index:2; }
+  .hero h1{
+    font-size:clamp(2.3rem, 6vw, 4rem);
+    font-style:italic;
+    line-height:1.08;
+    margin:22px 0 26px;
+    max-width:14ch;
+  }
+  .hero h1 em{ font-style:italic; color:var(--yellow); }
+  .hero-sub{
+    max-width:52ch;
+    font-size:1.08rem;
+    color:var(--chalk-dim);
+    margin-bottom:34px;
+  }
+  .hero-eq{
+    font-size:1.25rem;
+    padding:18px 22px;
+    border-left:2px solid var(--yellow);
+    background:rgba(244,241,230,0.03);
+    display:inline-block;
+    color:var(--chalk);
+  }
+  .chalk-underline{
+    position:relative;
+    display:inline-block;
+  }
+  .chalk-underline svg{
+    position:absolute; left:0; bottom:-6px; width:100%; height:10px;
+  }
+  .scroll-cue{
+    position:absolute; bottom:34px; left:28px;
+    font-family:'Space Mono', monospace; font-size:0.68rem;
+    color:var(--chalk-faint); letter-spacing:0.12em; text-transform:uppercase;
+    display:flex; align-items:center; gap:10px;
+  }
+  .scroll-cue .line{ width:1px; height:34px; background:var(--chalk-faint); animation:pulse-line 2.2s ease-in-out infinite; }
+  @keyframes pulse-line{ 0%,100%{opacity:.25} 50%{opacity:.8} }
+
+  /* dust particles */
+  .dust{ position:absolute; inset:0; pointer-events:none; z-index:1; }
+  .dust span{
+    position:absolute; width:2px; height:2px; border-radius:50%;
+    background:var(--chalk-faint);
+    animation:drift 14s linear infinite;
+  }
+  @keyframes drift{
+    from{ transform:translateY(0) translateX(0); opacity:0; }
+    10%{ opacity:.5; }
+    90%{ opacity:.3; }
+    to{ transform:translateY(-120px) translateX(20px); opacity:0; }
+  }
+
+  /* ---------- TYPE HELPERS ---------- */
+  .kicker{ margin-bottom:14px; }
+  h2.section-title{
+    font-size:clamp(1.6rem, 3.4vw, 2.2rem);
+    font-style:italic;
+    max-width:20ch;
+    margin-bottom:20px;
+  }
+  p{ color:var(--chalk-dim); max-width:66ch; }
+  p.lede{ color:var(--chalk); font-size:1.05rem; max-width:62ch; }
+
+  .katex{ font-size:1.05em; }
+  .katex-display{ margin:1.1em 0; overflow-x:auto; overflow-y:hidden; }
+
+  .axiom-list{
+    list-style:none; margin:26px 0; padding:0;
+    display:grid; gap:14px;
+  }
+  .axiom-list li{
+    display:grid; grid-template-columns:110px 1fr;
+    gap:18px; align-items:baseline;
+    padding-bottom:14px; border-bottom:1px dashed var(--grid-line);
+  }
+  .axiom-list .term{
+    font-family:'Space Mono', monospace; font-size:0.74rem;
+    letter-spacing:0.05em; text-transform:uppercase; color:var(--yellow);
+  }
+
+  /* ---------- THEOREM BOX ---------- */
+  .theorem{
+    background:var(--navy-2);
+    border:1px solid var(--grid-line);
+    border-left:3px solid var(--teal);
+    border-radius:var(--radius);
+    padding:30px 32px;
+    margin:30px 0;
+  }
+  .theorem .eyebrow{ margin-bottom:10px; }
+  .theorem p{ color:var(--chalk-dim); }
+
+  /* ---------- CARDS / PANELS ---------- */
+  .panel{
+    background:var(--navy-2);
+    border:1px solid var(--grid-line);
+    border-radius:var(--radius);
+    padding:30px;
+    margin-top:30px;
+  }
+  .panel-head{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    flex-wrap:wrap; gap:16px; margin-bottom:22px;
+  }
+  .panel-head h3{ font-size:1.3rem; font-style:italic; }
+  .panel-head p{ margin:6px 0 0; font-size:0.92rem; }
+
+  select, button{
+    font-family:'Space Mono', monospace;
+    font-size:0.78rem;
+    letter-spacing:0.03em;
+    background:var(--navy);
+    color:var(--chalk);
+    border:1px solid var(--chalk-faint);
+    border-radius:var(--radius);
+    padding:9px 14px;
+    cursor:pointer;
+  }
+  select:hover, button:hover{ border-color:var(--yellow); color:var(--yellow); }
+  button.primary{ background:var(--yellow); color:var(--navy); border-color:var(--yellow); font-weight:700; }
+  button.primary:hover{ background:#f0d488; color:var(--navy); }
+  button:disabled{ opacity:0.35; cursor:not-allowed; }
+  .controls-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
+
+  /* ---------- CAYLEY TABLE ---------- */
+  .table-scroll{ overflow-x:auto; padding-bottom:6px; }
+  table.cayley{
+    border-collapse:collapse;
+    font-family:'Space Mono', monospace;
+    font-size:0.82rem;
+    margin-top:6px;
+  }
+  table.cayley th, table.cayley td{
+    width:46px; height:38px; text-align:center;
+    border:1px solid var(--grid-line);
+    color:var(--chalk-dim);
+    transition:background .25s, color .25s;
+  }
+  table.cayley th{
+    color:var(--yellow); font-weight:700; background:rgba(231,196,101,0.05);
+  }
+  table.cayley th.corner{ color:var(--chalk-faint); background:transparent; }
+  table.cayley td.cell-id{ color:var(--chalk-faint); }
+  table.cayley td.hl{ background:rgba(95,168,163,0.22); color:var(--chalk); font-weight:700; }
+  table.cayley td.hl-step{ background:rgba(231,196,101,0.35); color:var(--navy); font-weight:700; }
+  table.cayley th.hl-row, table.cayley th.hl-col{ background:rgba(95,168,163,0.28); color:var(--chalk); }
+  table.cayley tr:hover td{ cursor:default; }
+  table.cayley td:hover{ background:rgba(244,241,230,0.06); }
+
+  .equation-readout{
+    margin-top:16px; font-size:1.05rem; min-height:1.6em;
+    color:var(--chalk);
+  }
+
+  /* ---------- RANDOM WALK ---------- */
+  .weights-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(96px,1fr));
+    gap:14px; margin:18px 0 24px;
+  }
+  .weight-item{ display:flex; flex-direction:column; gap:6px; }
+  .weight-item label{
+    font-family:'Space Mono', monospace; font-size:0.74rem; color:var(--chalk-dim);
+    display:flex; justify-content:space-between;
+  }
+  .weight-item input[type=range]{ width:100%; accent-color:var(--teal); }
+
+  .stat-row{
+    display:flex; gap:28px; flex-wrap:wrap; margin:6px 0 22px;
+    font-family:'Space Mono', monospace; font-size:0.78rem; color:var(--chalk-dim);
+  }
+  .stat-row b{ color:var(--yellow); font-size:1rem; display:block; font-family:'Newsreader',serif; font-style:italic; }
+
+  .chart{
+    display:flex; align-items:flex-end; gap:8px;
+    height:200px; border-bottom:1px solid var(--chalk-faint);
+    position:relative; padding:0 4px;
+  }
+  .chart .uniform-line{
+    position:absolute; left:0; right:0;
+    border-top:1px dashed var(--coral);
+    z-index:2;
+  }
+  .chart .uniform-line span{
+    position:absolute; right:0; top:-18px;
+    font-family:'Space Mono', monospace; font-size:0.65rem; color:var(--coral);
+  }
+  .bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:8px; min-width:24px; }
+  .bar{
+    width:100%; max-width:38px; background:var(--teal);
+    border-radius:2px 2px 0 0; transition:height .4s ease;
+    min-height:2px;
+  }
+  .bar-col.current .bar{ background:var(--yellow); }
+  .bar-label{ font-family:'Space Mono', monospace; font-size:0.7rem; color:var(--chalk-dim); }
+  .bar-pct{ font-family:'Space Mono', monospace; font-size:0.62rem; color:var(--chalk-faint); }
+
+  /* ---------- DECISION GUIDE ---------- */
+  .guide{ display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:30px; }
+  @media (max-width:720px){ .guide{ grid-template-columns:1fr; } }
+  .guide-col{ border-radius:var(--radius); padding:26px 26px 8px; border:1px solid var(--grid-line); }
+  .guide-col.yes{ border-left:3px solid var(--teal); background:rgba(95,168,163,0.05); }
+  .guide-col.no{ border-left:3px solid var(--coral); background:rgba(206,106,107,0.05); }
+  .guide-col h3{ font-size:1.1rem; font-style:italic; margin-bottom:16px; }
+  .guide-col h3 span{ font-family:'Space Mono', monospace; font-style:normal; font-size:0.72rem; letter-spacing:0.08em; display:block; text-transform:uppercase; margin-bottom:6px; }
+  .guide-col.yes h3 span{ color:var(--teal); }
+  .guide-col.no h3 span{ color:var(--coral); }
+  .guide-col ul{ padding-left:18px; margin:0 0 20px; }
+  .guide-col li{ margin-bottom:14px; color:var(--chalk-dim); font-size:0.94rem; }
+
+  /* ---------- EXAMPLES ---------- */
+  .examples{ display:grid; gap:18px; margin-top:30px; }
+  .example{
+    display:grid; grid-template-columns:52px 1fr; gap:20px;
+    padding:24px 0; border-top:1px solid var(--grid-line);
+  }
+  .example .num{ font-family:'Space Mono', monospace; color:var(--yellow); font-size:1rem; padding-top:4px; }
+  .example h3{ font-size:1.15rem; font-style:italic; margin-bottom:8px; }
+  .example p{ font-size:0.95rem; }
+
+  footer{ padding:50px 0 70px; }
+  footer p{ font-size:0.82rem; color:var(--chalk-faint); }
+
+  @media (max-width:640px){
+    section{ padding:60px 0; }
+    .axiom-list li{ grid-template-columns:1fr; gap:4px; }
+    table.cayley th, table.cayley td{ width:36px; height:32px; font-size:0.72rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="dust" id="dust"></div>
+  <div class="wrap">
+    <div class="eyebrow">Álgebra aplicada · Cadenas de Markov</div>
+    <h1>La tabla de <span class="chalk-underline">Cayley<svg viewBox="0 0 200 10" preserveAspectRatio="none"><path d="M2,6 Q50,2 100,6 T198,5" stroke="#E7C465" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span> como <em>mapa</em> de probabilidades</h1>
+    <p class="hero-sub">Cuando el espacio muestral tiene estructura de grupo —relojes, cerraduras, barajas, monedas— la tabla de multiplicar de ese grupo no solo organiza operaciones: predice hacia dónde se mueve la probabilidad.</p>
+    <div class="hero-eq" id="hero-eq">$$ (G,\circ)\ \text{grupo finito} \quad\Longrightarrow\quad \text{fila y columna de cada } g \text{ son una permutación de } G $$</div>
+  </div>
+  <div class="scroll-cue"><div class="line"></div>desliza</div>
+</section>
+
+<!-- ================= TEORÍA ================= -->
+<section id="teoria">
+  <div class="wrap">
+    <div class="eyebrow kicker">01 · Fundamentos</div>
+    <h2 class="section-title">¿Qué es exactamente una tabla de Cayley?</h2>
+    <p class="lede">Dado un grupo finito <span id="eq-g">$(G,\circ)$</span> con elementos <span id="eq-elems">$g_1,\dots,g_n$</span>, la tabla de Cayley es una cuadrícula <span id="eq-nn">$n\times n$</span> donde la celda en la fila <span id="eq-i">$i$</span> y columna <span id="eq-j">$j$</span> contiene el producto <span id="eq-prod">$g_i \circ g_j$</span>. Para que exista, el conjunto solo necesita cumplir cuatro axiomas:</p>
+
+    <ul class="axiom-list">
+      <li><span class="term">Cerradura</span><span id="ax-1">$$a \circ b \in G \quad \forall\, a,b \in G$$</span></li>
+      <li><span class="term">Asociatividad</span><span id="ax-2">$$(a \circ b)\circ c = a \circ (b \circ c)$$</span></li>
+      <li><span class="term">Identidad</span><span id="ax-3">$$\exists\, e \in G:\ e \circ a = a \circ e = a$$</span></li>
+      <li><span class="term">Inverso</span><span id="ax-4">$$\forall\, a \in G,\ \exists\, a^{-1}: \ a \circ a^{-1} = e$$</span></li>
+    </ul>
+
+    <p>La consecuencia visual es lo importante: como <span id="eq-bij">$h \mapsto g \circ h$</span> es una biyección de <span id="eq-g2">$G$</span> en sí mismo, <strong style="color:var(--chalk)">cada fila y cada columna de la tabla contiene a todos los elementos del grupo exactamente una vez</strong>. Es un cuadrado latino. Eso, por sí solo, ya es una afirmación de probabilidad.</p>
+  </div>
+</section>
+
+<!-- ================= PUENTE CON PROBABILIDAD ================= -->
+<section id="puente">
+  <div class="wrap">
+    <div class="eyebrow kicker">02 · El puente</div>
+    <h2 class="section-title">De cuadrado latino a distribución uniforme</h2>
+    <p class="lede">Imagina un proceso aleatorio sobre <span id="eq-g3">$G$</span>: en cada paso, el estado actual <span id="eq-gt">$g_t$</span> se combina con un elemento aleatorio <span id="eq-h">$h$</span>, elegido con probabilidad <span id="eq-ph">$p(h)$</span>, para dar el siguiente estado.</p>
+    <div id="eq-transition" style="margin:16px 0;">$$ g_{t+1} = g_t \circ h, \qquad h \sim p(\cdot) $$</div>
+
+    <div class="theorem">
+      <div class="eyebrow">Teorema (informal)</div>
+      <p style="color:var(--chalk); margin-bottom:14px;">Como cada fila de la tabla de Cayley es una permutación de <span id="eq-g4">$G$</span>, la matriz de transición <span id="eq-P">$P(g,g')=p(h)$</span> con <span id="eq-hdef">$h=g^{-1}g'$</span> tiene todas sus filas y columnas sumando 1: es <strong style="color:var(--chalk)">doblemente estocástica</strong>.</p>
+      <div id="eq-doubly">$$ \sum_{g' \in G} P(g,g') = 1 \qquad \text{y} \qquad \sum_{g \in G} P(g,g') = 1 $$</div>
+      <p style="margin-top:14px;">Toda matriz doblemente estocástica tiene a la distribución uniforme como punto fijo:</p>
+      <div id="eq-stationary">$$ \pi(g) = \frac{1}{|G|} \quad \Longrightarrow \quad \pi P = \pi $$</div>
+      <p style="margin-top:14px; font-size:0.92rem;">Si además los pesos <span id="eq-p2">$p(h)$</span> generan todo el grupo (irreducibilidad) y el paseo no queda atrapado en un ciclo fijo (aperiodicidad), la distribución <em>converge</em> a esa uniforme — no solo la deja fija. Esa es la pregunta que vas a poder probar tú mismo abajo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SIMULADOR 1: CONSTRUCTOR ================= -->
+<section id="constructor">
+  <div class="wrap">
+    <div class="eyebrow kicker">03 · Simulación interactiva</div>
+    <h2 class="section-title">Construye la tabla y verifica el cuadrado latino</h2>
+    <p class="lede">Elige un grupo, luego selecciona dos elementos para ver su producto resaltado en la tabla. Fíjate en que ninguna fila ni columna repite un símbolo.</p>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3 id="group-name">—</h3>
+          <p id="group-sub">—</p>
+        </div>
+        <div class="controls-row">
+          <select id="group-select">
+            <option value="Z4">ℤ/4ℤ — suma mod 4</option>
+            <option value="Z6" selected>ℤ/6ℤ — suma mod 6</option>
+            <option value="Z8">ℤ/8ℤ — suma mod 8</option>
+            <option value="V4">Klein V₄ — XOR de 2 bits</option>
+            <option value="S3">S₃ — permutaciones de 3 objetos</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <select id="pick-a"></select>
+        <span style="color:var(--chalk-dim); font-family:'Space Mono',monospace;">∘</span>
+        <select id="pick-b"></select>
+      </div>
+
+      <div class="table-scroll"><table class="cayley" id="cayley-table"></table></div>
+      <div class="equation-readout" id="equation-readout"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SIMULADOR 2: PASEO ALEATORIO ================= -->
+<section id="paseo">
+  <div class="wrap">
+    <div class="eyebrow kicker">04 · Simulación interactiva</div>
+    <h2 class="section-title">Paseo aleatorio sobre el grupo: ¿converge a uniforme?</h2>
+    <p class="lede">Ajusta el peso de cada elemento como generador del paseo. En cada paso se elige un generador al azar (según esos pesos) y se multiplica por el estado actual usando la tabla de Cayley de arriba. Observa si el histograma se acerca a la línea punteada — la distribución uniforme teórica.</p>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Pesos del generador <span id="walk-group-label" style="font-family:'Space Mono',monospace; font-size:0.8rem; color:var(--chalk-dim);"></span></h3>
+          <p>Un peso en 0 significa "nunca se usa ese elemento para moverse".</p>
+        </div>
+        <div class="controls-row">
+          <button id="preset-uniform">Pesos uniformes</button>
+          <button id="preset-subgroup">Solo subgrupo</button>
+        </div>
+      </div>
+
+      <div class="weights-grid" id="weights-grid"></div>
+
+      <div class="controls-row">
+        <button class="primary" id="step-1">Avanzar 1 paso</button>
+        <button id="step-many">Simular 500 pasos</button>
+        <button id="reset-walk">Reiniciar</button>
+      </div>
+
+      <div class="stat-row">
+        <div><b id="stat-steps">0</b>pasos totales</div>
+        <div><b id="stat-current">—</b>estado actual</div>
+        <div><b id="stat-visited">0 / 0</b>elementos visitados</div>
+      </div>
+
+      <div class="table-scroll"><table class="cayley" id="walk-table"></table></div>
+
+      <div style="margin-top:26px;" class="chart" id="chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GUÍA DE DECISIÓN ================= -->
+<section id="guia">
+  <div class="wrap">
+    <div class="eyebrow kicker">05 · Guía práctica</div>
+    <h2 class="section-title">¿Cuándo aplicar la tabla de Cayley en un problema de probabilidad?</h2>
+
+    <div class="guide">
+      <div class="guide-col yes">
+        <h3><span>Aplica bien</span>Sí, úsala cuando…</h3>
+        <ul>
+          <li>El espacio muestral son <strong style="color:var(--chalk)">simetrías, permutaciones o clases modulares</strong>: posiciones de un reloj, dígitos de una cerradura, paridad, órdenes de una baraja.</li>
+          <li>Quieres saber si un proceso aleatorio repetido <strong style="color:var(--chalk)">converge a la distribución uniforme</strong>: basta comprobar que la tabla es cuadrado latino y que los generadores usados producen todo el grupo.</li>
+          <li>Necesitas la probabilidad de que <strong style="color:var(--chalk)">dos eventos independientes combinados</strong> den un resultado <span>$x$</span>: es una convolución sobre el grupo, y la tabla te dice qué pares <span>$(g,h)$</span> con <span>$g\circ h=x$</span> sumar.</li>
+        </ul>
+      </div>
+      <div class="guide-col no">
+        <h3><span>No encaja</span>No la fuerces cuando…</h3>
+        <ul>
+          <li>El conjunto <strong style="color:var(--chalk)">no es cerrado o no tiene inversos</strong> bajo la operación — entonces no hay grupo y la tabla ni siquiera se puede construir de forma consistente.</li>
+          <li>Los generadores del paseo <strong style="color:var(--chalk)">no generan todo el grupo</strong> (por ejemplo, solo el subgrupo par de ℤ/6ℤ): el proceso jamás visitará el resto de elementos, así que no converge a uniforme sobre <span>$G$</span> completo — prueba el simulador de arriba con el preset "Solo subgrupo".</li>
+          <li>Lo relevante del problema es la <strong style="color:var(--chalk)">magnitud u orden numérico</strong>, no la simetría — sumar mod <span>$n$</span> puede ser un grupo válido, pero si te importa "cuánto" y no "qué tan simétrico", una tabla de Cayley no añade información útil.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EJEMPLOS ================= -->
+<section id="ejemplos">
+  <div class="wrap">
+    <div class="eyebrow kicker">06 · Casos resueltos</div>
+    <h2 class="section-title">Tres problemas clásicos, la misma tabla</h2>
+
+    <div class="examples">
+      <div class="example">
+        <div class="num">01</div>
+        <div>
+          <h3>Cerradura de combinación — ℤ/n ℤ</h3>
+          <p>Si cada intento aleatorio suma un desplazamiento uniforme sobre <span>$\{0,\dots,n-1\}$</span>, la fila de la tabla de Cayley de ℤ/nℤ muestra que cualquier código objetivo es tan alcanzable como cualquier otro tras un intento: <span>$P(\text{acierto})=1/n$</span> sin importar el código elegido.</p>
+        </div>
+      </div>
+      <div class="example">
+        <div class="num">02</div>
+        <div>
+          <h3>Paridad de monedas — ℤ/2ℤ</h3>
+          <p>Lanzar dos monedas y sumar sus resultados con XOR es exactamente la tabla de Cayley de ℤ/2ℤ. Si ambas monedas son honestas, la paridad final es uniforme entre "par" e "impar" — pero si una moneda está cargada, la tabla te muestra que el resultado hereda ese sesgo por convolución, no desaparece.</p>
+        </div>
+      </div>
+      <div class="example">
+        <div class="num">03</div>
+        <div>
+          <h3>Barajar 3 cartas al azar — S₃</h3>
+          <p>Cada mezcla aleatoria de 3 cartas es un elemento de S₃. La pregunta "¿en cuántas mezclas vuelvo al orden original con probabilidad alta?" es un paseo aleatorio sobre la tabla de Cayley de S₃ que construiste arriba: con pesos uniformes sobre las 6 permutaciones, converge rápido a <span>$1/6$</span> por estado, incluyendo el orden original.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Construido con KaTeX para el tipografiado matemático. Los dos simuladores reutilizan la misma tabla de Cayley que generan tus elecciones de grupo — cambia el grupo arriba y vuelve a intentarlo con el paseo aleatorio.</p>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   GRUPOS
+   ============================================================ */
+function makeZn(n){
+  const elements = Array.from({length:n},(_,i)=>i);
+  return {
+    id:'Z'+n,
+    name:'ℤ/'+n+'ℤ',
+    subtitle:'suma módulo '+n,
+    elements,
+    label:i=>String(i),
+    op:(a,b)=>(a+b)%n,
+    identity:0
+  };
+}
+function makeV4(){
+  const elements=[0,1,2,3];
+  const names=['e','a','b','c'];
+  return {
+    id:'V4', name:'Klein V₄', subtitle:'XOR sobre {0,1}²',
+    elements, label:i=>names[i], op:(a,b)=>a^b, identity:0
+  };
+}
+function makeS3(){
+  const perms=[[0,1,2],[1,0,2],[2,1,0],[0,2,1],[1,2,0],[2,0,1]];
+  const names=['e','(01)','(02)','(12)','(012)','(021)'];
+  const elements=[0,1,2,3,4,5];
+  function permEq(p,q){ return p.every((v,i)=>v===q[i]); }
+  const op=(a,b)=>{
+    const p=perms[a], q=perms[b];
+    const r=p.map((_,i)=>p[q[i]]);
+    return elements.find(idx=>permEq(perms[idx],r));
+  };
+  return { id:'S3', name:'S₃', subtitle:'permutaciones de {0,1,2}', elements, label:i=>names[i], op, identity:0 };
+}
+
+const GROUPS = { Z4:()=>makeZn(4), Z6:()=>makeZn(6), Z8:()=>makeZn(8), V4:makeV4, S3:makeS3 };
+
+/* ============================================================
+   PANEL 1 · CONSTRUCTOR DE TABLA
+   ============================================================ */
+let currentGroup = GROUPS['Z6']();
+
+function renderCayleyTable(group, tableEl, opts){
+  opts = opts || {};
+  tableEl.innerHTML = '';
+  const thead = document.createElement('tr');
+  const corner = document.createElement('th');
+  corner.className = 'corner';
+  corner.textContent = '∘';
+  thead.appendChild(corner);
+  group.elements.forEach(b=>{
+    const th = document.createElement('th');
+    th.textContent = group.label(b);
+    th.dataset.col = b;
+    thead.appendChild(th);
+  });
+  tableEl.appendChild(thead);
+
+  group.elements.forEach(a=>{
+    const tr = document.createElement('tr');
+    const th = document.createElement('th');
+    th.textContent = group.label(a);
+    th.dataset.row = a;
+    tr.appendChild(th);
+    group.elements.forEach(b=>{
+      const td = document.createElement('td');
+      const res = group.op(a,b);
+      td.textContent = group.label(res);
+      td.dataset.row = a;
+      td.dataset.col = b;
+      if(res === group.identity) td.classList.add('cell-id');
+      tr.appendChild(td);
+    });
+    tableEl.appendChild(tr);
+  });
+}
+
+function populateGroupUI(){
+  const groupSelect = document.getElementById('group-select');
+  currentGroup = GROUPS[groupSelect.value]();
+
+  document.getElementById('group-name').textContent = currentGroup.name;
+  document.getElementById('group-sub').textContent = currentGroup.subtitle + ' · |G| = ' + currentGroup.elements.length;
+
+  const pickA = document.getElementById('pick-a');
+  const pickB = document.getElementById('pick-b');
+  pickA.innerHTML = ''; pickB.innerHTML = '';
+  currentGroup.elements.forEach(e=>{
+    const oa = document.createElement('option'); oa.value = e; oa.textContent = currentGroup.label(e);
+    const ob = document.createElement('option'); ob.value = e; ob.textContent = currentGroup.label(e);
+    pickA.appendChild(oa); pickB.appendChild(ob);
+  });
+  if(currentGroup.elements.length > 1){ pickB.selectedIndex = 1; }
+
+  renderCayleyTable(currentGroup, document.getElementById('cayley-table'));
+  updateHighlight();
+  setupWalk();
+}
+
+function updateHighlight(){
+  const a = parseInt(document.getElementById('pick-a').value);
+  const b = parseInt(document.getElementById('pick-b').value);
+  const table = document.getElementById('cayley-table');
+  table.querySelectorAll('td').forEach(td=>td.classList.remove('hl'));
+  table.querySelectorAll('th').forEach(th=>{ th.classList.remove('hl-row'); th.classList.remove('hl-col'); });
+
+  const cell = table.querySelector('td[data-row="'+a+'"][data-col="'+b+'"]');
+  if(cell) cell.classList.add('hl');
+  const rowTh = table.querySelector('th[data-row="'+a+'"]');
+  const colTh = table.querySelector('th[data-col="'+b+'"]');
+  if(rowTh) rowTh.classList.add('hl-row');
+  if(colTh) colTh.classList.add('hl-col');
+
+  const res = currentGroup.op(a,b);
+  const readout = document.getElementById('equation-readout');
+  readout.innerHTML = '$$ ' + currentGroup.label(a) + ' \\circ ' + currentGroup.label(b) + ' = ' + currentGroup.label(res) + ' $$';
+  renderMathIn(readout);
+}
+
+/* ============================================================
+   PANEL 2 · PASEO ALEATORIO
+   ============================================================ */
+let walkState = { current:0, steps:0, counts:{}, weights:{} };
+
+function setupWalk(){
+  document.getElementById('walk-group-label').textContent = '— ' + currentGroup.name;
+  renderCayleyTable(currentGroup, document.getElementById('walk-table'));
+
+  const grid = document.getElementById('weights-grid');
+  grid.innerHTML = '';
+  walkState.weights = {};
+  currentGroup.elements.forEach(e=>{
+    walkState.weights[e] = 1;
+    const item = document.createElement('div');
+    item.className = 'weight-item';
+    item.innerHTML =
+      '<label>' + currentGroup.label(e) + '<span id="wval-'+e+'">1</span></label>' +
+      '<input type="range" min="0" max="10" value="1" data-el="'+e+'">';
+    grid.appendChild(item);
+  });
+  grid.querySelectorAll('input[type=range]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const el = inp.dataset.el;
+      walkState.weights[el] = parseInt(inp.value);
+      document.getElementById('wval-'+el).textContent = inp.value;
+    });
+  });
+
+  resetWalk();
+}
+
+function resetWalk(){
+  walkState.current = currentGroup.identity;
+  walkState.steps = 0;
+  walkState.counts = {};
+  currentGroup.elements.forEach(e=> walkState.counts[e] = 0);
+  clearWalkHighlight();
+  renderChart();
+  renderStats();
+}
+
+function clearWalkHighlight(){
+  const table = document.getElementById('walk-table');
+  table.querySelectorAll('td').forEach(td=>td.classList.remove('hl-step'));
+  table.querySelectorAll('th').forEach(th=>{ th.classList.remove('hl-row'); th.classList.remove('hl-col'); });
+}
+
+function weightedRandomElement(){
+  const entries = currentGroup.elements.map(e=>[e, walkState.weights[e]]);
+  const total = entries.reduce((s,[,w])=>s+w,0);
+  if(total <= 0) return currentGroup.elements[0];
+  let r = Math.random() * total;
+  for(const [e,w] of entries){
+    if(r < w) return e;
+    r -= w;
+  }
+  return entries[entries.length-1][0];
+}
+
+function stepWalk(){
+  const gen = weightedRandomElement();
+  const prev = walkState.current;
+  const next = currentGroup.op(prev, gen);
+
+  clearWalkHighlight();
+  const table = document.getElementById('walk-table');
+  const cell = table.querySelector('td[data-row="'+prev+'"][data-col="'+gen+'"]');
+  if(cell) cell.classList.add('hl-step');
+  const rowTh = table.querySelector('th[data-row="'+prev+'"]');
+  const colTh = table.querySelector('th[data-col="'+gen+'"]');
+  if(rowTh) rowTh.classList.add('hl-row');
+  if(colTh) colTh.classList.add('hl-col');
+
+  walkState.current = next;
+  walkState.steps += 1;
+  walkState.counts[next] += 1;
+}
+
+function renderStats(){
+  document.getElementById('stat-steps').textContent = walkState.steps;
+  document.getElementById('stat-current').textContent = currentGroup.label(walkState.current);
+  const visited = currentGroup.elements.filter(e=>walkState.counts[e] > 0).length;
+  document.getElementById('stat-visited').textContent = visited + ' / ' + currentGroup.elements.length;
+}
+
+function renderChart(){
+  const chart = document.getElementById('chart');
+  chart.innerHTML = '';
+  const n = currentGroup.elements.length;
+  const uniformPct = 100 / n;
+
+  const line = document.createElement('div');
+  line.className = 'uniform-line';
+  line.style.bottom = uniformPct + '%';
+  line.innerHTML = '<span>uniforme 1/' + n + '</span>';
+  chart.appendChild(line);
+
+  const total = walkState.steps || 1;
+  currentGroup.elements.forEach(e=>{
+    const col = document.createElement('div');
+    col.className = 'bar-col' + (e === walkState.current ? ' current' : '');
+    const count = walkState.counts[e];
+    const pct = (count/total*100);
+    col.innerHTML =
+      '<div class="bar-pct">' + (walkState.steps? pct.toFixed(0)+'%':'') + '</div>' +
+      '<div class="bar" style="height:' + (walkState.steps ? Math.max(pct,1.2) : 1.2) + '%"></div>' +
+      '<div class="bar-label">' + currentGroup.label(e) + '</div>';
+    chart.appendChild(col);
+  });
+}
+
+document.getElementById('step-1').addEventListener('click', ()=>{
+  stepWalk(); renderChart(); renderStats();
+});
+
+document.getElementById('step-many').addEventListener('click', (e)=>{
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  let i = 0;
+  const batch = 25;
+  function run(){
+    for(let k=0;k<batch && i<500;k++,i++){ stepWalk(); }
+    renderChart(); renderStats();
+    if(i<500){ requestAnimationFrame(()=>setTimeout(run,10)); }
+    else { btn.disabled = false; }
+  }
+  run();
+});
+
+document.getElementById('reset-walk').addEventListener('click', resetWalk);
+
+document.getElementById('preset-uniform').addEventListener('click', ()=>{
+  document.querySelectorAll('#weights-grid input[type=range]').forEach(inp=>{
+    inp.value = 1;
+    walkState.weights[inp.dataset.el] = 1;
+    document.getElementById('wval-'+inp.dataset.el).textContent = '1';
+  });
+});
+
+document.getElementById('preset-subgroup').addEventListener('click', ()=>{
+  // Usa solo un subgrupo propio generado por el primer elemento no identidad "de paso 2"
+  const els = currentGroup.elements;
+  const sub = new Set([currentGroup.identity]);
+  const genCandidate = els.find(e=>e !== currentGroup.identity);
+  let cur = currentGroup.identity;
+  for(let i=0;i<els.length;i++){
+    cur = currentGroup.op(cur, currentGroup.op(genCandidate, genCandidate));
+    sub.add(cur);
+  }
+  document.querySelectorAll('#weights-grid input[type=range]').forEach(inp=>{
+    const el = parseInt(inp.dataset.el);
+    const w = sub.has(el) ? 1 : 0;
+    inp.value = w;
+    walkState.weights[el] = w;
+    document.getElementById('wval-'+el).textContent = w;
+  });
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.getElementById('group-select').addEventListener('change', populateGroupUI);
+document.getElementById('pick-a').addEventListener('change', updateHighlight);
+document.getElementById('pick-b').addEventListener('change', updateHighlight);
+
+function renderMathIn(el){
+  if(window.renderMathInElement){
+    renderMathInElement(el, {
+      delimiters:[
+        {left:'$$', right:'$$', display:true},
+        {left:'$', right:'$', display:false}
+      ]
+    });
+  }
+}
+
+// dust particles
+(function(){
+  const dust = document.getElementById('dust');
+  for(let i=0;i<26;i++){
+    const s = document.createElement('span');
+    s.style.left = Math.random()*100 + '%';
+    s.style.top = 40 + Math.random()*55 + '%';
+    s.style.animationDelay = (Math.random()*14) + 's';
+    s.style.animationDuration = (10 + Math.random()*10) + 's';
+    dust.appendChild(s);
+  }
+})();
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  renderMathIn(document.body);
+  populateGroupUI();
+});
+</script>
+</body>
+</html>
